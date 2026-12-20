@@ -473,7 +473,7 @@ function buildMap(mi){
   P=curve.getSpacedPoints(N).slice(0,N);L=curve.getLength();
   T=P.map((p,i)=>P[(i+1)%N].clone().sub(P[(i-1+N)%N]).normalize());
   Nn=T.map(t=>new THREE.Vector3(-t.z,0,t.x));
-  {const raw=T.map((t,i)=>T[(i+1)%N].clone().sub(T[(i-1+N)%N]).dot(Nn[i])/(2*L/N));CURV=raw.map((_,i)=>{let a=0;for(let k=-4;k<=4;k++)a+=raw[(i+k+N)%N];return a/9})}
+  {const raw=T.map((t,i)=>T[(i+1)%N].clone().sub(T[(i-1+N)%N]).dot(Nn[i])/(2*L/N));CURV=raw.map((_,i)=>{let a=0;for(let k=-10;k<=10;k++)a+=raw[(i+k+N)%N];return a/21})}
   const seaZ=M.sea?Math.max(...P.map(p=>p.z))+40:1e9;
   const S={ramp:[L*.2,L*.68],tunnel:L*.42,bridge:L*.82,boxes:[L*.12,L*.35,L*.58,L*.92]};
   const bi0=Math.floor(S.bridge/L*N),bi1=Math.floor((S.bridge+44)/L*N);
@@ -937,7 +937,7 @@ function update(dt,t){
     const top=((off?18:40)+(me.boost>0?22:0))*K;
     me.v+=(top-me.v)*Math.min(1,dt*(me.v<top?1.4:3));
     me.boost=Math.max(0,me.boost-dt);
-    if(REAL()){const ci=Math.floor(wrap(me.s)/L*N)%N;me.d+=(steerVal()*17-CURV[ci]*me.v*me.v*.6)*dt;me.d=Math.max(-HW-9,Math.min(HW+9,me.d))}
+    if(REAL()){const ci=Math.floor(wrap(me.s)/L*N)%N;const drift=Math.max(-10,Math.min(10,CURV[ci]*me.v*me.v*.3));me.d+=(steerVal()*17-drift)*dt;me.d=Math.max(-HW-9,Math.min(HW+9,me.d))}
     else{me.d+=steerVal()*14*dt;me.d=Math.max(-HW-4,Math.min(HW+4,me.d))}
     // stuck off the road for 3 seconds: hop back to the middle of the road
     me.offT=off?(me.offT||0)+dt:0;
