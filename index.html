@@ -155,12 +155,12 @@ let st={color:0,map:0,type:0,diff:0,driver:0};
 let sound=true,phase='menu',clock=0;
 const input={l:false,r:false};
 // tilt steering (iPad / phone): analog value -1..1
-let tilt=0,tiltOn=false;
+let tilt=0,tiltOn=false,tiltRaw=0,tiltBase=0;
 const canTilt='DeviceOrientationEvent' in window&&('ontouchstart' in window||navigator.maxTouchPoints>0);
 function onTilt(e){
   const ang=(screen.orientation&&screen.orientation.angle!=null)?screen.orientation.angle:(window.orientation||0);
   let v=ang===90?e.beta:(ang===270||ang===-90)?-e.beta:ang===180?-e.gamma:e.gamma;
-  v=Math.max(-1,Math.min(1,(v||0)/16));tilt=Math.abs(v)<.12?0:v;
+  tiltRaw=v||0;v=Math.max(-1,Math.min(1,(tiltRaw-tiltBase)/16));tilt=Math.abs(v)<.15?0:v;
 }
 async function enableTilt(){
   try{if(typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')return false}
@@ -1183,11 +1183,11 @@ function show(which){
 }
 function startRace(){
   save.pref={color:st.color,map:st.map,type:st.type,diff:st.diff,driver:st.driver};persist();audio();if(builtMap!==st.map)buildMap(st.map);setupRace();phase='count';clock=3.99;update.n=update.pl=null;update.lap=1;lastLapOn=false;
-  input.l=input.r=false;$('horn').innerHTML=`<svg viewBox="-2 -6 64 64">${faceSvg(st.driver)}</svg>`;
+  holds.clear();input.l=input.r=false;tiltBase=tiltRaw;tilt=0;$('horn').innerHTML=`<svg viewBox="-2 -6 64 64">${faceSvg(st.driver)}</svg>`;
   $('lapn').textContent=`Kolo 1/${LAPS}`;$('lap').classList.remove('last');
   show('race');
 }
-function toMenu(){phase='menu';buildMenu();setupRace();show('menu')}
+function toMenu(){holds.clear();input.l=input.r=false;phase='menu';buildMenu();setupRace();show('menu')}
 onMapPick=(carOnly)=>{if(!carOnly&&builtMap!==st.map)buildMap(st.map);setupRace()};
 buildMap(st.map);setupRace();
 (document.fonts?.ready||Promise.resolve()).then(()=>{if(phase==='menu'){buildMap(st.map);setupRace()}});
@@ -1196,21 +1196,33 @@ requestAnimationFrame(loop);
 // ---------- input ----------
 const keyMap={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r'};
 const btn=k=>$(k==='l'?'left':'right');
+// every press is a "hold" with its own id; steering = what is held right now.
+// Keys must keep auto-repeating while held, so a key whose release got lost lets go after about a second.
+const holds=new Map(),KEY_TIMEOUT=1100;
+function syncInput(){const now=performance.now();
+  for(const [id,h] of holds)if(h.kb&&now-h.t>KEY_TIMEOUT)holds.delete(id);
+  input.l=input.r=false;for(const h of holds.values())input[h.k]=true;
+  for(const k of['l','r'])btn(k).classList.toggle('on',input[k])}
+function releaseAll(){holds.clear();syncInput()}
+setInterval(syncInput,150);
 addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;
   if(phase==='menu'&&k==='Enter'&&!(document.activeElement&&document.activeElement.tagName==='BUTTON')){e.preventDefault();startRace();return}
   if(phase==='menu')return;
   if(k===' '){e.preventDefault();if(!e.repeat){audio();honk()}return}
   if(k==='h'){e.preventDefault();if(!e.repeat)$('horn').click();return}
-  if(keyMap[k]){e.preventDefault();input[keyMap[k]]=true;btn(keyMap[k]).classList.add('on')}});
-addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(keyMap[k]){input[keyMap[k]]=false;btn(keyMap[k]).classList.remove('on')}});
-addEventListener('blur',()=>{input.l=input.r=false});
+  if(keyMap[k]){e.preventDefault();holds.set('k:'+k,{k:keyMap[k],kb:1,t:performance.now()});syncInput()}});
+addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(keyMap[k]){holds.delete('k:'+k);syncInput()}});
+addEventListener('blur',releaseAll);
+document.addEventListener('visibilitychange',releaseAll);
+// pointers: let go wherever the finger or mouse is released
+const endPtr=e=>{if(holds.delete('p:'+e.pointerId))syncInput()};
+for(const ev of['pointerup','pointercancel'])addEventListener(ev,endPtr,true);
 for(const k of['l','r']){const b=btn(k);
-  b.addEventListener('pointerdown',e=>{e.preventDefault();audio();b.setPointerCapture(e.pointerId);input[k]=true;b.classList.add('on')});
-  for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{input[k]=false;b.classList.remove('on')});
+  b.addEventListener('pointerdown',e=>{e.preventDefault();audio();try{b.setPointerCapture(e.pointerId)}catch(_){}holds.set('p:'+e.pointerId,{k});syncInput()});
+  b.addEventListener('lostpointercapture',endPtr);
   b.addEventListener('contextmenu',e=>e.preventDefault())}
-let cvKey=null;
-cv.addEventListener('pointerdown',e=>{if(phase!=='race'&&phase!=='count')return;audio();cv.setPointerCapture(e.pointerId);cvKey=e.clientX<innerWidth/2?'l':'r';input[cvKey]=true});
-for(const ev of['pointerup','pointercancel'])cv.addEventListener(ev,()=>{if(cvKey)input[cvKey]=false;cvKey=null});
+cv.addEventListener('pointerdown',e=>{if(phase!=='race'&&phase!=='count')return;audio();try{cv.setPointerCapture(e.pointerId)}catch(_){}holds.set('p:'+e.pointerId,{k:e.clientX<innerWidth/2?'l':'r'});syncInput()});
+cv.addEventListener('lostpointercapture',endPtr);
 $('horn').addEventListener('click',()=>{audio();animalHi(st.driver);if(me){feel(me,'open',.8);me.shakeT=.5}});
 $('go').addEventListener('click',startRace);
 // full screen (hidden where the browser can't do it, or when already running as an installed app)
