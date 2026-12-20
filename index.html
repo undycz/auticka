@@ -81,6 +81,7 @@ h1{margin:0 0 4px;font-size:clamp(40px,8vw,72px);line-height:1;font-weight:800;c
 .go:active{transform:translateY(5px);box-shadow:0 3px 0 var(--ink)}
 .go svg{width:40px;height:40px}
 .go.alt{background:#fff;color:var(--ink);font-size:28px}
+#fs{font-size:22px;padding:0 24px 0 16px}#fs svg{width:34px;height:34px}#gorow{align-items:center}
 #endbox{background:#fff;color:var(--ink);border:6px solid var(--ink);border-radius:32px;padding:14px 30px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 10px 0 var(--ink)}
 #endtop{display:flex;align-items:center;gap:14px}
 #cup{width:84px;height:84px}
@@ -124,7 +125,8 @@ h1{margin:0 0 4px;font-size:clamp(40px,8vw,72px);line-height:1;font-weight:800;c
   <div id="diffs" class="row" role="group" aria-label="Rychlost"></div>
   <p class="lbl" id="ctlLbl">Ovládání</p>
   <div id="ctls" class="row" role="group" aria-label="Ovládání"></div>
-  <button id="go" class="go" aria-label="Start"><svg viewBox="0 0 24 24"><path fill="#fff" d="M7 4l13 8-13 8z"/></svg>Start!</button>
+  <div class="row" id="gorow"><button id="go" class="go" aria-label="Start"><svg viewBox="0 0 24 24"><path fill="#fff" d="M7 4l13 8-13 8z"/></svg>Start!</button>
+  <button id="fs" class="go alt hide"></button></div>
   <p id="loading" class="lbl">Načítám trať…</p>
 </div>
 
@@ -1088,6 +1090,13 @@ cv.addEventListener('pointerdown',e=>{if(phase!=='race'&&phase!=='count')return;
 for(const ev of['pointerup','pointercancel'])cv.addEventListener(ev,()=>{if(cvKey)input[cvKey]=false;cvKey=null});
 $('horn').addEventListener('click',()=>{audio();animalHi(st.driver);if(me){feel(me,'open',.8);me.shakeT=.5}});
 $('go').addEventListener('click',startRace);
+// full screen (hidden where the browser can't do it, or when already running as an installed app)
+{const de=document.documentElement,ok=(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&!matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches&&!navigator.standalone;
+ const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+ const draw=()=>{$('fs').innerHTML=isFs()?'<svg viewBox="0 0 24 24"><path fill="none" stroke="#1b1b2f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6"/></svg>Zmenšit':'<svg viewBox="0 0 24 24"><path fill="none" stroke="#1b1b2f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg>Celá obrazovka'};
+ if(ok){$('fs').classList.remove('hide');draw();
+  $('fs').addEventListener('click',()=>{audio();try{const r=isFs()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):(de.requestFullscreen||de.webkitRequestFullscreen).call(de);if(r&&r.catch)r.catch(()=>{})}catch(e){}});
+  for(const ev of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{draw();resize()})}}
 $('again').addEventListener('click',startRace);
 $('other').addEventListener('click',toMenu);
 $('home').addEventListener('click',toMenu);
