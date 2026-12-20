@@ -238,7 +238,8 @@ const carSvg=(c,type=0,drv=st.driver)=>{
   return `<svg viewBox="0 -14 84 70"><g transform="translate(27 -15) scale(.6)">${faceSvg(drv)}</g><g stroke="${INK}" stroke-width="3" stroke-linejoin="round"><path d="M14 24q-2-10 6-10" fill="none"/>${type===3?'':'<circle cx="20" cy="42" r="9" fill="#333"/>'}<circle cx="64" cy="42" r="9" fill="#333"/><path d="M5 36q0-12 10-12h12q4 6 12 6h8l4-6h14q14 1 14 13v5H5z" fill="${c}"/><path d="M48 30l4-12" stroke-linecap="round" fill="none"/></g>${type===3?'':'<circle cx="20" cy="42" r="3" fill="#ddd"/>'}<circle cx="64" cy="42" r="3" fill="#ddd"/><path d="M71 35q4 3 8 0" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="76" cy="29" r="2.6" fill="#fff6a0" stroke="${INK}" stroke-width="1.5"/>${extra}</svg>`};
 const DIFF_SVG=[
   `<svg viewBox="0 0 60 44"><path d="M6 36h40q6 0 6-6" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="24" r="13" fill="#ffb4d0" stroke="${INK}" stroke-width="3"/><path d="M26 24m-6 0a6 6 0 1 0 6-6" fill="none" stroke="${INK}" stroke-width="2.5"/><path d="M40 34V20q0-6 6-6t6 6v14" fill="#ffe08a" stroke="${INK}" stroke-width="3"/><path d="M44 14l-3-8M50 14l3-8" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/><circle cx="48" cy="20" r="1.8" fill="${INK}"/></svg>`,
-  `<svg viewBox="0 0 60 44"><path d="M10 22l30-14q12 0 14 14-2 14-14 14z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="40" cy="22" r="5" fill="#8fd0ff" stroke="${INK}" stroke-width="2.5"/><path d="M20 17l-8-9h10M20 27l-8 9h10" fill="#ff4d6d" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 22H2M10 17l-6-2M10 27l-6 2" stroke="#ff7a00" stroke-width="4" stroke-linecap="round"/></svg>`];
+  `<svg viewBox="0 0 60 44"><path d="M10 22l30-14q12 0 14 14-2 14-14 14z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="40" cy="22" r="5" fill="#8fd0ff" stroke="${INK}" stroke-width="2.5"/><path d="M20 17l-8-9h10M20 27l-8 9h10" fill="#ff4d6d" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 22H2M10 17l-6-2M10 27l-6 2" stroke="#ff7a00" stroke-width="4" stroke-linecap="round"/></svg>`,
+  `<svg viewBox="0 0 60 44"><circle cx="30" cy="22" r="17" fill="none" stroke="${INK}" stroke-width="7"/><circle cx="30" cy="22" r="17" fill="none" stroke="#ff4d6d" stroke-width="3.5"/><path d="M13 20h34M30 22v17" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><circle cx="30" cy="22" r="5.5" fill="#ffd23f" stroke="${INK}" stroke-width="2.5"/></svg>`];
 const CTL_SVG=[
   `<svg viewBox="0 0 60 44"><circle cx="16" cy="22" r="13" fill="#fff" stroke="${INK}" stroke-width="3"/><path d="M19 15l-7 7 7 7z" fill="#ff4d6d"/><circle cx="44" cy="22" r="13" fill="#fff" stroke="${INK}" stroke-width="3"/><path d="M41 15l7 7-7 7z" fill="#ff4d6d"/></svg>`,
   `<svg viewBox="0 0 60 44"><g transform="rotate(-14 30 22)"><rect x="8" y="9" width="44" height="28" rx="5" fill="#2c3b78" stroke="${INK}" stroke-width="3"/><rect x="13" y="13" width="34" height="20" rx="2" fill="#8fd8ff"/></g><path d="M4 8q-3 8 0 16M56 20q3 8 0 16" stroke="#ff4d6d" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`];
@@ -254,8 +255,8 @@ function buildMenu(){
   $('drivers').querySelectorAll('.opt').forEach((b,i)=>b.addEventListener('click',()=>{audio();st.driver=i;pressGroup('drivers',i);drawTypes();animalHi(i);onMapPick(true)}));
   $('maps').innerHTML=MAPS.map((m,i)=>`<button class="opt" aria-pressed="${i===st.map}"><svg viewBox="0 0 150 90">${m.icon}</svg>${m.name}</button>`).join('');
   $('maps').querySelectorAll('.opt').forEach((b,i)=>b.addEventListener('click',()=>{audio();st.map=i;tone(660,.15,'triangle',.15);pressGroup('maps',i);onMapPick()}));
-  $('diffs').innerHTML=['Šnek','Raketa'].map((n,i)=>`<button class="opt" aria-pressed="${i===st.diff}">${DIFF_SVG[i]}${n}</button>`).join('');
-  $('diffs').querySelectorAll('.opt').forEach((b,i)=>b.addEventListener('click',()=>{audio();st.diff=i;i?zoom():tone(330,.3,'sine',.15);pressGroup('diffs',i)}));
+  $('diffs').innerHTML=['Šnek','Raketa','Volant'].map((n,i)=>`<button class="opt" aria-pressed="${i===st.diff}">${DIFF_SVG[i]}${n}</button>`).join('');
+  $('diffs').querySelectorAll('.opt').forEach((b,i)=>b.addEventListener('click',()=>{audio();st.diff=i;i===1?zoom():i===2?honk():tone(330,.3,'sine',.15);pressGroup('diffs',i)}));
   $('ctlLbl').classList.toggle('hide',!canTilt);$('ctls').classList.toggle('hide',!canTilt);
   $('ctls').innerHTML=['Tlačítka','Náklon'].map((n,i)=>`<button class="opt" aria-pressed="${(i===1)===tiltOn}">${CTL_SVG[i]}${n}</button>`).join('');
   $('ctls').querySelectorAll('.opt').forEach((b,i)=>b.addEventListener('click',async()=>{audio();
@@ -267,8 +268,8 @@ function drawTypes(){
     return `<button class="opt" aria-pressed="${i===st.type}" ${ok?'':'disabled'} aria-label="${t.n}${ok?'':', zamčeno'}">${carSvg(COLORS[st.color],i)}${t.n}${ok?'':`<span class="lock"><span>${CUP_SVG}${t.need}</span></span>`}</button>`}).join('');
   $('types').querySelectorAll('.opt').forEach((b,i)=>b.addEventListener('click',()=>{if(!unlocked(i))return;audio();st.type=i;pressGroup('types',i);honk();onMapPick(true)}));
 }
-if(save.pref)Object.assign(st,{color:save.pref.color|0,map:save.pref.map|0,type:save.pref.type|0,diff:save.pref.diff|0,driver:(save.pref.driver|0)%8});
-const hd=window.claude?.hot?.data;if(hd&&typeof hd.color==='number')Object.assign(st,{color:hd.color|0,map:hd.map|0,type:hd.type|0,diff:hd.diff|0,driver:(hd.driver|0)%8});
+if(save.pref)Object.assign(st,{color:save.pref.color|0,map:save.pref.map|0,type:save.pref.type|0,diff:(save.pref.diff|0)%3,driver:(save.pref.driver|0)%8});
+const hd=window.claude?.hot?.data;if(hd&&typeof hd.color==='number')Object.assign(st,{color:hd.color|0,map:hd.map|0,type:hd.type|0,diff:(hd.diff|0)%3,driver:(hd.driver|0)%8});
 buildMenu();
 if(!window.THREE){$('loading').textContent='Hru se nepodařilo načíst. Zkus stránku obnovit.';$('go').classList.add('hide')}
 else $('loading').remove();
@@ -383,7 +384,7 @@ const sunSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:sunTex,fog:false,dep
 const SUNDIR=new THREE.Vector3(.45,.5,.3).normalize();
 
 // ---------- track helpers ----------
-let P=[],T=[],Nn=[],L=1,pads=[],ramps=[],stars=[],boxes=[],animals=[],anims=[],world=null,builtMap=-1,podium=null,bridgePts=[];
+let CURV=[],P=[],T=[],Nn=[],L=1,pads=[],ramps=[],stars=[],boxes=[],animals=[],anims=[],world=null,builtMap=-1,podium=null,bridgePts=[];
 function at(s,d){
   const f=((s%L)+L)%L/L*N,i=Math.floor(f)%N,j=(i+1)%N,k=f-Math.floor(f);
   const p=P[i].clone().lerp(P[j],k),t=T[i].clone().lerp(T[j],k).normalize(),n=new THREE.Vector3(-t.z,0,t.x);
@@ -472,6 +473,7 @@ function buildMap(mi){
   P=curve.getSpacedPoints(N).slice(0,N);L=curve.getLength();
   T=P.map((p,i)=>P[(i+1)%N].clone().sub(P[(i-1+N)%N]).normalize());
   Nn=T.map(t=>new THREE.Vector3(-t.z,0,t.x));
+  {const raw=T.map((t,i)=>T[(i+1)%N].clone().sub(T[(i-1+N)%N]).dot(Nn[i])/(2*L/N));CURV=raw.map((_,i)=>{let a=0;for(let k=-4;k<=4;k++)a+=raw[(i+k+N)%N];return a/9})}
   const seaZ=M.sea?Math.max(...P.map(p=>p.z))+40:1e9;
   const S={ramp:[L*.2,L*.68],tunnel:L*.42,bridge:L*.82,boxes:[L*.12,L*.35,L*.58,L*.92]};
   const bi0=Math.floor(S.bridge/L*N),bi1=Math.floor((S.bridge+44)/L*N);
@@ -873,7 +875,8 @@ const cm=new THREE.Matrix4(),cq=new THREE.Quaternion(),ce=new THREE.Euler(),one=
 
 // ---------- race state ----------
 const racers=[];let me=null,collected=0,power={k:null,t:0,max:1},podiumT=0;
-const SPD=()=>st.diff?1.22:1;
+const SPD=()=>st.diff===1?1.22:1;
+const REAL=()=>st.diff===2;
 const POWERS={turbo:{n:'Turbo!',i:'<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="#ff7a00" stroke="#1b1b2f" stroke-width="1.6" stroke-linejoin="round"/></svg>',d:2.6},
   magnet:{n:'Magnet!',i:'<svg viewBox="0 0 24 24"><path d="M5 3h4v9a3 3 0 0 0 6 0V3h4v9a7 7 0 0 1-14 0z" fill="#ff3b3b" stroke="#1b1b2f" stroke-width="1.6"/><path d="M5 3h4v3H5zM15 3h4v3h-4z" fill="#fff" stroke="#1b1b2f" stroke-width="1.6"/></svg>',d:7},
   jump:{n:'Hop!',i:'',d:0},
@@ -934,12 +937,17 @@ function update(dt,t){
     const top=((off?18:40)+(me.boost>0?22:0))*K;
     me.v+=(top-me.v)*Math.min(1,dt*(me.v<top?1.4:3));
     me.boost=Math.max(0,me.boost-dt);
-    me.d+=steerVal()*14*dt;me.d=Math.max(-HW-4,Math.min(HW+4,me.d));
+    if(REAL()){const ci=Math.floor(wrap(me.s)/L*N)%N;me.d+=(steerVal()*17-CURV[ci]*me.v*me.v*.6)*dt;me.d=Math.max(-HW-9,Math.min(HW+9,me.d))}
+    else{me.d+=steerVal()*14*dt;me.d=Math.max(-HW-4,Math.min(HW+4,me.d))}
+    // stuck off the road for 3 seconds: hop back to the middle of the road
+    me.offT=off?(me.offT||0)+dt:0;
+    if(me.offT>3){me.offT=0;for(let k=0;k<8;k++){tmp.copy(me.m.position).add(new THREE.Vector3((Math.random()-.5)*4,Math.random()*2,(Math.random()-.5)*4));puff(tmp,flagCols[k%5],.8)}
+      me.d=0;me.st=0;me.vy=9;me.y=.01;me.v=Math.max(me.v,20);jumpS();big('Zpátky na cestu!');feel(me,'open',1)}
     const ms=wrap(me.s);
     for(const p of pads){const ds=wrap(ms-p.s);if((ds<3||ds>L-1)&&Math.abs(me.d-p.d)<2.8&&me.boost<1.2&&me.y<=0){me.boost=1.6;zoom()}}
     if(power.k){power.t-=dt;$('power').style.setProperty('--w',Math.max(0,power.t/power.max*100)+'%');if(power.t<=0){power.k=null;$('power').classList.add('hide')}}
     racers.slice(1).forEach(r=>{
-      const gap=r.s-me.s;let tp=r.top*K*(st.diff?1.03:.92);if(gap<-35)tp=44*K;else if(gap>60)tp=r.top*K-5;
+      const gap=r.s-me.s;let tp=r.top*K*(st.diff===1?1.03:.92);if(gap<-35)tp=44*K;else if(gap>60)tp=r.top*K-5;
       r.v+=(tp-r.v)*Math.min(1,dt*1.2);r.d+=(Math.sin(t/1.6+r.ph)*4-r.d)*dt*.8});
     for(const r of racers)r.s+=r.v*dt;
     for(const r of racers)for(const rp of ramps){const ds=dS(r.s,rp.s);if(ds>-1&&ds<2&&r.y<=0&&r.vy<=0&&Math.abs(r.d)<HW+1){r.vy=13+r.v*.08;r.y=.01;if(r.me){jumpS();big('Hop!')}}}
