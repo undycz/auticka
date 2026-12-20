@@ -47,6 +47,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .steer svg{width:70px;height:70px}
 .steer.on{transform:translateY(5px);box-shadow:0 3px 0 var(--ink);background:#ffd23f}
 #left{left:calc(22px + env(safe-area-inset-left))}#right{right:calc(22px + env(safe-area-inset-right))}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#0000 58%,#0b0a3026 100%)}
 #speed{position:fixed;inset:-10%;pointer-events:none;opacity:0;transition:opacity .25s;background:repeating-conic-gradient(from 0deg at 50% 45%,#fff0 0deg 5deg,#ffffffb0 5deg 6deg);-webkit-mask:radial-gradient(circle at 50% 45%,transparent 28%,#000 70%);mask:radial-gradient(circle at 50% 45%,transparent 28%,#000 70%)}
 #speed.on{opacity:.75;animation:spin .25s steps(3) infinite}
 @keyframes spin{to{transform:rotate(4deg)}}
@@ -97,6 +98,7 @@ h1{margin:0 0 4px;font-size:clamp(40px,8vw,72px);line-height:1;font-weight:800;c
 </head>
 <body>
 <canvas id="game" aria-label="Závodní trať"></canvas>
+<div id="vig"></div>
 <div id="speed"></div>
 
 <div id="pos" class="pill hide" aria-live="polite">4.<small> místo</small></div>
@@ -382,7 +384,9 @@ const rim=new THREE.DirectionalLight('#fff0e0',.22);rim.position.set(-60,40,-50)
 const grad=new THREE.DataTexture(new Uint8Array([120,120,120,255,200,200,200,255,255,255,255,255]),3,1,THREE.RGBAFormat);
 grad.minFilter=grad.magFilter=THREE.NearestFilter;grad.needsUpdate=true;
 const mats={};
-const toon=c=>mats[c]||(mats[c]=new THREE.MeshToonMaterial({color:c,gradientMap:grad}));
+const rimHook=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <output_fragment>',
+  'float rimF=1.0-max(dot(normalize(vViewPosition),normal),0.0);outgoingLight+=smoothstep(.62,.95,rimF)*.22*vec3(1.0,.97,.9);\n#include <output_fragment>')};
+const toon=c=>{if(!mats[c]){mats[c]=new THREE.MeshToonMaterial({color:c,gradientMap:grad});mats[c].onBeforeCompile=rimHook}return mats[c]};
 const OUT=new THREE.MeshBasicMaterial({color:INK,side:THREE.BackSide});
 function ol(m,s=1.07){const o=new THREE.Mesh(m.geometry,OUT);o.scale.setScalar(s);m.add(o);return m}
 const put=(par,m)=>{par.add(m);return m};
@@ -401,6 +405,9 @@ const sunTex=canvasTex(256,256,x=>{const g=x.createRadialGradient(128,128,40,128
 const sunSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:sunTex,fog:false,depthWrite:false}));sunSpr.scale.set(160,160,1);scene.add(sunSpr);
 const SUNDIR=new THREE.Vector3(.45,.5,.3).normalize();
 
+const groundTex=canvasTex(128,128,x=>{x.fillStyle='#fff';x.fillRect(0,0,128,128);let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  for(let i=0;i<90;i++){x.fillStyle=r()<.5?'rgba(0,0,0,.07)':'rgba(255,255,255,.9)';x.beginPath();x.ellipse(r()*128,r()*128,2+r()*4,1+r()*2,r()*3,0,7);x.fill()}});
+groundTex.wrapS=groundTex.wrapT=THREE.RepeatWrapping;groundTex.anisotropy=4;
 // ---------- track helpers ----------
 let CURV=[],P=[],T=[],Nn=[],L=1,pads=[],ramps=[],stars=[],boxes=[],animals=[],anims=[],world=null,builtMap=-1,podium=null,bridgePts=[];
 function at(s,d){
@@ -525,8 +532,9 @@ function buildMap(mi){
   for(let i=bi0-6;i<=bi1+6;i+=2)bridgePts.push(P[(i+N)%N]);
   const gs=at(25,-(HW+20)),pd=at(-16,HW+22);
   const free=(x,z,m=8)=>trackDist(x,z)>HW+m&&z<seaZ-12&&Math.hypot(x-gs.p.x,z-gs.p.z)>34&&Math.hypot(x-pd.p.x,z-pd.p.z)>16&&bridgePts.every(p=>Math.hypot(p.x-x,p.z-z)>HW+24);
-  ribN=0;const gm=new THREE.MeshToonMaterial({color:M.ground,gradientMap:grad,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:4});
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),gm);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;ground.renderOrder=-2;world.add(ground);
+  ribN=0;const gm=new THREE.MeshToonMaterial({color:M.ground,map:groundTex,gradientMap:grad,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:4});
+  const gpl=new THREE.PlaneGeometry(2400,2400);{const uv=gpl.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*160,uv.getY(i)*160)}
+  const ground=new THREE.Mesh(gpl,gm);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;ground.renderOrder=-2;world.add(ground);
   for(let k=0;k<50;k++){const p=new THREE.Mesh(new THREE.CircleGeometry(10+rnd()*30,20),new THREE.MeshToonMaterial({color:M.patch[k%2],gradientMap:grad,depthWrite:false}));p.renderOrder=-1;p.rotation.x=-Math.PI/2;p.position.set((rnd()-.5)*900,.015,(rnd()-.5)*700);p.scale.y=.6+rnd()*.6;p.receiveShadow=true;world.add(p)}
   // river under the bridge
   const wl=new THREE.Color(M.water).offsetHSL(0,0,.07).getStyle();
@@ -606,6 +614,17 @@ function buildMap(mi){
   for(let k=0;k<10;k++){const s=L*(k+.3)/10,sg=k%2?1:-1,a=at(s,sg*(HW+8));
     if(Math.abs(dS(s,S.bridge+20))<36||Math.abs(dS(s,S.tunnel+18))<26||Math.abs(dS(s,25))<30||Math.abs(dS(s,-16))<20)continue;
     const g=animal(M.animal);g.position.copy(a.p);const tp=at(s,0).p;g.lookAt(tp.x,0,tp.z);g.scale.setScalar(1.1);world.add(g);animals.push({g,s:wrap(s),ph:rnd()*6})}
+  // grass tufts along the road (one instanced mesh)
+  if(!M.space&&mi!==1){const TN=1600,tg=new THREE.ConeGeometry(.35,1.4,3);tg.translate(0,.7,0);
+    const tm=new THREE.MeshToonMaterial({gradientMap:grad});const tf=new THREE.InstancedMesh(tg,tm,TN),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),c=new THREE.Color();let n=0;
+    const base=new THREE.Color(M.ground);
+    for(let k=0;k<TN*3&&n<TN;k++){const a=at(rnd()*L,(rnd()<.5?-1:1)*(HW+3.2+rnd()*26));if(!free(a.p.x,a.p.z,2.5))continue;
+      for(let j=0;j<3&&n<TN;j++){q.setFromAxisAngle(V3((rnd()-.5)*.6,1,(rnd()-.5)*.6).normalize(),rnd()*6);const h=.6+rnd()*.9;sc.set(1,h,1);
+        m4.compose(V3(a.p.x+(rnd()-.5)*1.2,0,a.p.z+(rnd()-.5)*1.2),q,sc);tf.setMatrixAt(n,m4);tf.setColorAt(n,c.copy(base).offsetHSL((rnd()-.5)*.03,.05,-.06-rnd()*.1));n++}}
+    tf.count=n;tf.userData.dyn=1;world.add(tf)}
+  // far mountains fading into the haze
+  for(let k=0;k<16;k++){const a=k/16*Math.PI*2+rnd()*.2,R=820+rnd()*120,h=100+rnd()*90;if(M.sea&&Math.sin(a)>0)continue;
+    const mt=new THREE.Mesh(new THREE.ConeGeometry(140+rnd()*80,h,6),new THREE.MeshBasicMaterial({color:M.hill[1],fog:true}));mt.position.set(Math.cos(a)*R,h/2-30,Math.sin(a)*R);mt.rotation.y=rnd();mt.userData.dyn=1;world.add(mt)}
   // hills
   for(let k=0;k<12;k++){const a=k/12*Math.PI*2,z=Math.sin(a)*520;if(M.sea&&z>0)continue;
     const h=mesh(new THREE.IcosahedronGeometry(80+rnd()*50,2),M.hill[k%2],{x:Math.cos(a)*620,y:-25,z,sh:false,o:1.02});h.scale.y=.6;world.add(h)}
@@ -887,7 +906,7 @@ function makeDriver(i){
   head.position.y=1.62;d.add(head);
   head.add(mesh(DG.head,A.fur,{o:1.06}));
   const eyes=new THREE.Group();eyes.position.set(0,.16,.56);head.add(eyes);
-  for(const x of[-.27,.27]){blob(eyes,'#ffffff',{x,g:DG.eye,sx:1,sy:1.15,sz:.8,o:1.15});blob(eyes,INK,{x:x*.92,y:-.02,z:.15,g:DG.pupil})}
+  for(const x of[-.27,.27]){blob(eyes,'#ffffff',{x,g:DG.eye,sx:1,sy:1.15,sz:.8,o:1.15});blob(eyes,INK,{x:x*.92,y:-.02,z:.15,g:DG.pupil});blob(eyes,'#ffffff',{x:x*.92+.05,y:.05,z:.24,g:DG.pupil,sx:.38,sy:.38,sz:.38})}
   const muz=(sx,sy,sz,z=.56,y=-.2)=>blob(head,A.muz,{y,z,sx,sy,sz,o:1.1});
   const nose=(z=.86,y=-.08,c=A.nose,sc=.12)=>blob(head,c,{y,z,sx:sc*1.3,sy:sc,sz:sc});
   const ears=[];

@@ -1,6 +1,6 @@
 // Keeps the game playable offline once it has been opened.
 // Bump the version when any file changes so iPads pick up the new game.
-const CACHE = 'auticka-v9';
+const CACHE = 'auticka-v10';
 const FILES = [
   './', 'index.html', 'three.min.js', 'manifest.json',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
